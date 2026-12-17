@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>AFILIADO AI — Fase 1</title>
+<meta name="claude:search" content="Protótipo visual responsivo do AFILIADO AI, plataforma de marketing para afiliados. Tem 14 telas: produtos, campanhas, divulgação, relatórios, orçamento e automações. Tema escuro com verde, pensado para celular. Integrações ainda não conectadas.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a1310;--s1:#111d18;--s2:#182720;--line:#243a30;--tx:#e6f2ec;--mu:#8aa597;--ac:#2be38a;--acd:#0a2a1b;--wr:#f0b429;--er:#ff6b6b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root:not([data-theme="dark"]){color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font:400 16px/1.5 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.app{display:grid;grid-template-columns:1fr;min-height:100vh}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:18px;letter-spacing:.02em;margin-right:auto}
+.logo b{color:var(--ac)}
+.btn{border:1px solid var(--line);background:var(--s1);padding:9px 14px;border-radius:10px;cursor:pointer;min-height:44px}
+.btn.p{background:var(--ac);color:#04140c;border-color:var(--ac);font-weight:600}
+.btn.d{border-color:var(--er);color:var(--er)}
+.btn.d.on{background:var(--er);color:#1a0505}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+nav{position:fixed;inset:0 25% 0 0;z-index:9;background:var(--s1);padding:calc(14px + env(safe-area-inset-top,0px)) 10px 20px;overflow-y:auto;transform:translateX(-102%);transition:transform .2s}
+nav.open{transform:none}
+nav a{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:10px;color:var(--mu);min-height:44px}
+nav a.on{background:var(--acd);color:var(--ac)}
+nav small{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+#veil{position:fixed;inset:0;background:#000a;z-index:8;display:none}
+#veil.open{display:block}
+main{padding:18px 14px 40px;max-width:880px;width:100%}
+h1{font-size:26px;line-height:1.15;margin:0 0 6px;font-weight:800}
+h2{font-size:17px;margin:22px 0 8px}
+p.lead{color:var(--mu);margin:0 0 16px;max-width:62ch}
+.banner{border:1px solid var(--wr);background:#2a2008;color:#ffd978;padding:10px 12px;border-radius:10px;margin-bottom:14px;font-size:14px}
+.badge{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mu)}
+.badge.off{border-color:var(--wr);color:var(--wr)}
+.badge.ok{border-color:var(--ac);color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card .v{font-size:24px;font-weight:800}
+.card .l{color:var(--mu);font-size:13px}
+label{display:block;font-size:14px;color:var(--mu);margin:12px 0 4px}
+input,select{width:100%;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+ul.ck{list-style:none;padding:0;margin:0}
+ul.ck li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+ul.ck li::before{content:"○";color:var(--mu)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row div{min-width:0}
+.row .t{font-weight:600;overflow-wrap:anywhere}
+.row .s{color:var(--mu);font-size:13px;overflow-wrap:anywhere}
+.msg{margin-top:10px;font-size:14px;color:var(--ac);min-height:1.4em}
+@media(min-width:900px){
+.app{grid-template-columns:260px 1fr}
+nav{position:sticky;top:0;inset:auto;height:100vh;transform:none;grid-row:1/3;border-right:1px solid var(--line)}
+header{grid-column:2}.menu{display:none}
+main{padding:28px 32px 60px}.grid{grid-template-columns:repeat(4,1fr)}
+}
+@media(prefers-reduced-motion:reduce){nav{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<button class="btn menu" id="menu" aria-label="Abrir menu">Menu</button>
+<span class="logo">AFILIADO <b>AI</b></span>
+<button class="btn d" id="panic" title="Pausa todas as automações e campanhas">Pausar tudo</button>
+</header>
+<nav id="nav" aria-label="Navegação"></nav>
+<div id="veil"></div>
+<main id="view"></main>
+</div>
+<script>
+// ---- armazenamento local (somente neste navegador; o banco real chega na Fase 2) ----
+var mem={};
+function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){mem[k]=v}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+// ---- telas ----
+var P=[
+["entrar","Login e cadastro",2],
+["painel","Dashboard",0],
+["produtos","Meus produtos",3],
+["analise","Análise de produtos",4],
+["campanhas","Gerador de campanhas",5],
+["divulgacao","Central de divulgação",7],
+["google","Google Ads",6],
+["meta","Meta (Instagram e Facebook)",7],
+["tiktok","TikTok",7],
+["agenda","Agendamento de conteúdos",8],
+["relatorios","Relatórios",9],
+["financeiro","Controle financeiro",9],
+["config","Configurações",0],
+["automacoes","Automações",8]
+];
+var INFO={
+analise:["A IA lê os dados do produto e sugere público, argumentos e estratégias. Quando não conseguir acessar a página, ela pede os dados a você e nunca inventa preço, avaliação ou benefício.",["Resumo do produto a partir dos dados informados","Perfil do público provável","Estratégias de divulgação por canal"]],
+campanhas:["Gera títulos, textos, chamadas para ação, roteiros de vídeo curto e ideias de imagem para cada produto.",["Textos por plataforma","Roteiros de vídeo curto","Ideias de imagens promocionais","Páginas de apresentação com aviso de link de afiliado"]],
+divulgacao:["Reúne tudo o que está pronto para publicar. Onde a plataforma não permitir automação, você recebe o conteúdo pronto para publicar manualmente.",["Fila de conteúdos aprovados","Publicação assistida quando a API não permitir","Identificação de publicidade e link de afiliado"]],
+google:["Criação de campanhas, anúncios e palavras-chave, com leitura de impressões, cliques, custos e conversões.",["Conectar conta via OAuth oficial","Criar campanha e anúncios","Ler métricas e custos"]],
+meta:["Publicações, legendas e agendamento pelas APIs oficiais, conforme as permissões que a Meta aprovar.",["Conectar página e conta profissional","Agendar publicações","Ler resultados"]],
+tiktok:["Roteiros, legendas e agendamento. A publicação direta só ocorre onde a API oficial permitir e você autorizar.",["Conectar conta via API oficial","Roteiros e legendas","Agendar quando autorizado"]],
+agenda:["Calendário de conteúdos com data, canal e status. Nada é publicado sem sua aprovação.",["Calendário por canal","Status: rascunho, aprovado, publicado","Reagendar e cancelar"]],
+relatorios:["Desempenho por produto e por campanha, com vendas pendentes, aprovadas e canceladas. Clique não conta como venda.",["Cliques e conversões","Vendas confirmadas pela rede de afiliados","Comparação entre campanhas"]],
+financeiro:["Comissão registrada, gastos com anúncios e lucro estimado. Comissão só é confirmada com dados da rede de afiliados.",["Comissão pendente, aprovada e cancelada","Gastos com anúncios","Lucro estimado"]]
+};
+var cur="";
+function nav(){
+ var h="";
+ P.forEach(function(p){h+='<a href="#'+p[0]+'" class="'+(p[0]===cur?"on":"")+'">'+p[1]+(p[2]?'<small>Fase '+p[2]+'</small>':'')+'</a>'});
+ document.getElementById("nav").innerHTML=h;
+}
+function pausedBanner(){return ld("pausa",false)?'<div class="banner">Automações e campanhas pausadas. Nada será executado até você retomar em Automações.</div>':''}
+function stub(id){
+ var p=P.filter(function(x){return x[0]===id})[0],i=INFO[id];
+ var li=i[1].map(function(t){return "<li>"+esc(t)+"</li>"}).join("");
+ return '<h1>'+p[1]+'</h1><p class="lead">'+i[0]+'</p><span class="badge off">Não conectado</span> <span class="badge">Chega na Fase '+p[2]+'</span><h2>O que esta tela fará</h2><ul class="ck">'+li+'</ul>';
+}
+var V={
+entrar:function(){return '<h1>Entrar</h1><p class="lead">Cadastro e login reais usam o Supabase e entram na Fase 2.</p><div class="banner">Autenticação ainda não conectada. Este formulário não cria conta.</div><form id="f-login"><label for="em">E-mail</label><input id="em" type="email" autocomplete="email"><label for="pw">Senha</label><input id="pw" type="password" autocomplete="current-password"><p><button class="btn p" type="submit">Entrar</button></p></form><div class="msg" id="lm"></div>'},
+painel:function(){
+ var n=ld("produtos",[]).length;
+ return '<h1>Painel</h1><p class="lead">Visão geral da sua operação.</p>'+pausedBanner()+
+ '<div class="grid"><div class="card"><div class="v">'+n+'</div><div class="l">Produtos salvos</div></div>'+
+ '<div class="card"><div class="v">'+(ld("pausa",false)?"Pausadas":"Ativas")+'</div><div class="l">Automações</div></div>'+
+ '<div class="card"><div class="v">—</div><div class="l">Cliques (sem rastreamento)</div></div>'+
+ '<div class="card"><div class="v">—</div><div class="l">Comissão confirmada</div></div></div>'+
+ '<p class="lead" style="margin-top:14px">Cliques, vendas e comissões aparecem aqui só depois da Fase 9, com dados reais da rede de afiliados e das plataformas de anúncio.</p>'+
+ '<p><a class="btn p" href="#produtos" style="display:inline-flex;align-items:center">Cadastrar produto</a></p>'},
+produtos:function(){
+ var L=ld("produtos",[]),h="";
+ L.forEach(function(x,i){h+='<div class="row"><div><div class="t">'+esc(x.nome||x.link)+'</div><div class="s">'+esc(x.rede)+(x.valor?' · preço '+esc(x.valor):'')+(x.com?' · comissão '+esc(x.com):'')+'</div></div><button class="btn" data-del="'+i+'">Remover</button></div>'});
+ if(!h)h='<p class="lead">Nenhum produto ainda. Cole um link de afiliado acima para começar.</p>';
+ return '<h1>Meus produtos</h1><p class="lead">Salve os links que você quer divulgar. Os dados ficam só neste navegador até o banco entrar na Fase 2.</p>'+
+ '<form id="f-prod"><label for="lk">Link de afiliado</label><input id="lk" type="url" required placeholder="https://"><label for="nm">Nome do produto (opcional)</label><input id="nm"><label for="rd">Plataforma de afiliados</label><select id="rd"><option>Hotmart</option><option>Eduzz</option><option>Monetizze</option><option>Amazon</option><option>Mercado Livre</option><option>Shopee</option><option>Outra</option></select><label for="vl">Valor (opcional)</label><input id="vl" inputmode="decimal" placeholder="R$"><label for="cm">Comissão (opcional)</label><input id="cm" placeholder="ex.: 40%"><p><button class="btn p" type="submit">Salvar produto</button></p></form><div class="msg" id="pm"></div><h2>Produtos salvos</h2>'+h},
+config:function(){
+ var b=ld("orc",{});
+ function f(id,l){return '<label for="'+id+'">'+l+'</label><input id="'+id+'" inputmode="decimal" value="'+esc(b[id]||"")+'" placeholder="R$ 0,00">'}
+ return '<h1>Configurações</h1><p class="lead">Proteção de orçamento. A IA nunca aumenta estes limites sozinha.</p><form id="f-orc">'+f("dia","Orçamento diário")+f("mes","Orçamento mensal")+f("camp","Limite por campanha")+f("tot","Limite total de gastos")+'<p><button class="btn p" type="submit">Salvar limites</button></p></form><div class="msg" id="om"></div><p class="lead">Os limites são salvos neste navegador. Eles só passam a bloquear gastos quando o Google Ads for conectado (Fase 6).</p>'},
+automacoes:function(){
+ var p=ld("pausa",false);
+ return '<h1>Automações</h1><p class="lead">Tarefas agendadas, histórico de execução, erros e tentativas controladas entram na Fase 8.</p>'+pausedBanner()+
+ '<div class="card"><div class="t" style="font-weight:600">Estado geral: '+(p?"pausadas":"ativas")+'</div><p class="s" style="color:var(--mu);font-size:14px;margin:4px 0 12px">Ainda não existe nenhuma automação criada. Este controle já grava a sua escolha e valerá para todas quando elas existirem.</p><button class="btn '+(p?"p":"d")+'" id="tg">'+(p?"Retomar automações":"Pausar tudo")+'</button></div>'+
+ '<p style="margin-top:14px"><span class="badge off">Não conectado</span> <span class="badge">Motor de tarefas: Fase 8</span></p>'}
+};
+function render(){
+ var id=(location.hash||"#painel").slice(1);
+ if(!P.some(function(p){return p[0]===id}))id="painel";
+ cur=id;nav();
+ var f=V[id]||function(){return stub(id)};
+ document.getElementById("view").innerHTML=f();
+ document.title=P.filter(function(p){return p[0]===id})[0][1]+" — AFILIADO AI";
+ close();bind(id);
+ var pb=document.getElementById("panic");pb.classList.toggle("on",ld("pausa",false));pb.textContent=ld("pausa",false)?"Retomar":"Pausar tudo";
+}
+function bind(id){
+ var q=function(s){return document.getElementById(s)};
+ if(id==="entrar")q("f-login").onsubmit=function(e){e.preventDefault();q("lm").textContent="Login ainda não conectado. Será ativado na Fase 2."};
+ if(id==="produtos"){
+  q("f-prod").onsubmit=function(e){e.preventDefault();var L=ld("produtos",[]);
+   L.unshift({link:q("lk").value.trim(),nome:q("nm").value.trim(),rede:q("rd").value,valor:q("vl").value.trim(),com:q("cm").value.trim()});
+   sv("produtos",L);render();document.getElementById("pm").textContent="Produto salvo."};
+  Array.prototype.forEach.call(document.querySelectorAll("[data-del]"),function(b){b.onclick=function(){var L=ld("produtos",[]);L.splice(+b.getAttribute("data-del"),1);sv("produtos",L);render()}});
+ }
+ if(id==="config")q("f-orc").onsubmit=function(e){e.preventDefault();var o={};["dia","mes","camp","tot"].forEach(function(k){o[k]=q(k).value.trim()});sv("orc",o);q("om").textContent="Limites salvos."};
+ if(id==="automacoes")q("tg").onclick=toggle;
+}
+function toggle(){sv("pausa",!ld("pausa",false));render()}
+function close(){document.getElementById("nav").classList.remove("open");document.getElementById("veil").classList.remove("open")}
+document.getElementById("menu").onclick=function(){document.getElementById("nav").classList.add("open");document.getElementById("veil").classList.add("open")};
+document.getElementById("veil").onclick=close;
+document.getElementById("panic").onclick=toggle;
+window.addEventListener("hashchange",render);
+render();
+</script>
+</body>
+</html>
