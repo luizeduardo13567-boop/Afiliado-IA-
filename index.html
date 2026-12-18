@@ -145,6 +145,10 @@ function tr(e){var m=(e&&e.message)||"";
  if(/not confirmed/i.test(m))return "Confirme o e-mail antes de entrar.";
  if(/rate limit|too many/i.test(m))return "Muitas tentativas. Aguarde alguns minutos.";
  if(/Password should/i.test(m))return "A senha precisa ter pelo menos 8 caracteres.";
+ if(/analises/i.test(m)&&/schema cache|does not exist/i.test(m))return "A tabela de análises ainda não existe. Rode o SQL da Fase 4 no Supabase.";
+ if(/function was not found/i.test(m))return "A função de IA ainda não foi criada no Supabase.";
+ if(/non-2xx/i.test(m))return "A função de IA retornou erro. Veja os logs dela no Supabase.";
+ if(/Failed to send a request to the Edge Function/i.test(m))return "Não consegui falar com a função de IA. Confira se ela foi publicada.";
  if(/schema cache/i.test(m))return "O banco ainda não tem os campos novos. Rode a atualização SQL da Fase 3 no Supabase.";
  if(/code verifier/i.test(m))return "Abra o link no mesmo navegador em que você fez o pedido.";
  if(/Failed to fetch|NetworkError/i.test(m))return "Sem conexão com o Supabase. Confira a internet e o config.js.";
@@ -187,7 +191,33 @@ V.produtos=function(){
 var CAMPOS=[["nome","Nome"],["categoria","Categoria"],["descricao","Descrição"],["publico","Público-alvo"],["beneficios","Benefícios"],["valor","Valor"],["comissao","Comissão"]];
 var STAT={rascunho:"Rascunho",pronto:"Pronto para divulgar",pausado:"Pausado"};
 function stCls(s){return s==="pronto"?"ok":s==="pausado"?"off":""}
-V.analise=function(){return stub("analise")+'<h2>Dados dos seus produtos</h2><p class="lead">Confira o que falta preencher antes da análise com IA. Nada aqui é inventado: só aparece o que você informou.</p><div id="al"><p class="lead">Carregando…</p></div>'};
+function lst(t,a){return a&&a.length?'<h2 style="font-size:15px">'+t+'</h2><ul class="ck">'+a.map(function(i){return "<li>"+esc(i)+"</li>"}).join("")+"</ul>":""}
+function resHtml(a){var c=a.conteudo||{};
+ var es=(c.estrategias||[]).map(function(e){return e&&typeof e==="object"?e.canal+": "+e.ideia:String(e)});
+ return '<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><span class="badge ok">Gerado por IA</span> <span class="badge">'+esc(new Date(a.created_at).toLocaleString("pt-BR"))+'</span><p>'+esc(c.resumo||"")+'</p>'+lst("Público provável",c.publico)+lst("Argumentos baseados nos seus dados",c.argumentos)+lst("Estratégias por canal",es)+lst("Dados que faltam",c.dados_faltantes)+lst("Cuidados",c.alertas)+'<p style="color:var(--mu);font-size:13px">Rascunho gerado por IA: revise antes de usar. Não garante vendas nem comissões.</p></div>'}
+V.analise=function(){return '<h1>Análise de produtos</h1><p class="lead">A IA usa só os dados que você cadastrou. Ela não inventa preço, avaliação nem benefício: o que faltar aparece em "Dados que faltam".</p><span class="badge">Gemini · plano gratuito de teste</span><h2>Seus produtos</h2><div id="al"><p class="lead">Carregando…</p></div>'};
+async function analiseBind(q){
+ var box=q("al");
+ try{
+  var L=await pList();PL=L;var A={};
+  if(SB){var r=await SB.from("analises").select("*").order("created_at",{ascending:false});if(r.error)throw r.error;r.data.forEach(function(a){if(!A[a.produto_id])A[a.produto_id]=a})}
+  var h="";
+  L.forEach(function(x){var f=[],m=[];CAMPOS.forEach(function(c){(x[c[0]]&&String(x[c[0]]).trim()?f:m).push(c[1])});
+   h+='<div class="card" style="margin-bottom:10px"><div class="t" style="font-weight:600;overflow-wrap:anywhere">'+esc(x.nome||x.link)+'</div><div style="color:var(--mu);font-size:13px">'+f.length+" de "+CAMPOS.length+" dados preenchidos"+(m.length?" · faltam: "+esc(m.join(", ")):" · completo")+'</div><p>'+(SB?'<button class="btn p" data-ai="'+esc(x.id)+'">Analisar com IA</button> ':"")+'<a class="btn" href="#produtos" data-ed2="'+esc(x.id)+'" style="display:inline-flex;align-items:center">Completar</a></p><div id="ar-'+esc(x.id)+'">'+(A[x.id]?resHtml(A[x.id]):"")+"</div></div>"});
+  box.innerHTML=(SB?"":'<div class="banner">A análise com IA exige login (Supabase conectado).</div>')+(h||'<p class="lead">Nenhum produto ainda. Cadastre o primeiro em Meus produtos.</p>');
+  Array.prototype.forEach.call(document.querySelectorAll("[data-ed2]"),function(b){b.onclick=function(){edit=b.getAttribute("data-ed2")}});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-ai]"),function(b){b.onclick=async function(){
+   var id=b.getAttribute("data-ai"),out=document.getElementById("ar-"+id);
+   if(!ld("ia_ok",false)){if(!confirm("Os dados deste produto (nome, plataforma, categoria, descrição, público, benefícios, valor, comissão e observações) serão enviados ao Google Gemini para gerar a análise. O link de afiliado e os dados da sua conta não são enviados. Continuar?"))return;sv("ia_ok",true)}
+   b.disabled=true;out.innerHTML='<p class="lead">Analisando…</p>';
+   try{
+    var r2=await SB.functions.invoke(window.FUNCAO_IA||"rapid-service",{body:{produto_id:id}});
+    if(r2.error){var msg=r2.error.message;try{if(r2.error.context){var j=await r2.error.context.json();msg=(j&&(j.erro||j.message))||msg}}catch(e){}throw new Error(msg)}
+    out.innerHTML=resHtml(r2.data.analise);
+   }catch(x){out.innerHTML='<p class="msg" style="color:var(--er)">'+esc(tr(x))+"</p>"}
+   b.disabled=false}});
+ }catch(x){box.innerHTML='<p class="msg" style="color:var(--er)">'+esc(tr(x))+"</p>"}
+}
 function drawList(){
  var h="";
  PL.forEach(function(x){h+='<div class="row"><div><div class="t">'+esc(x.nome||x.link)+'</div><div class="s"><span class="badge '+stCls(x.status)+'">'+esc(STAT[x.status]||STAT.rascunho)+'</span> '+esc(x.rede)+(x.categoria?" · "+esc(x.categoria):"")+(x.valor?" · preço "+esc(x.valor):"")+(x.comissao?" · comissão "+esc(x.comissao):"")+'</div></div><div><button class="btn" data-ed="'+esc(x.id)+'">Editar</button> <button class="btn" data-del="'+esc(x.id)+'">Remover</button></div></div>'});
@@ -236,12 +266,7 @@ function bind(id){
   if(q("cx"))q("cx").onclick=function(){edit=null;render()};
   pList().then(function(L){PL=L;drawList()}).catch(function(x){q("pl").innerHTML='<p class="msg" style="color:var(--er)">'+esc(tr(x))+'</p>'});
  }
- if(id==="analise")pList().then(function(L){PL=L;var h="";
-  L.forEach(function(x){var f=[],m=[];CAMPOS.forEach(function(c){(x[c[0]]&&String(x[c[0]]).trim()?f:m).push(c[1])});
-   h+='<div class="row"><div><div class="t">'+esc(x.nome||x.link)+'</div><div class="s">'+f.length+' de '+CAMPOS.length+' dados preenchidos'+(m.length?' · faltam: '+esc(m.join(", ")):' · completo')+'</div></div><a class="btn" href="#produtos" data-ed2="'+esc(x.id)+'" style="display:inline-flex;align-items:center">Completar</a></div>'});
-  q("al").innerHTML=h||'<p class="lead">Nenhum produto ainda. Cadastre o primeiro em Meus produtos.</p>';
-  Array.prototype.forEach.call(document.querySelectorAll("[data-ed2]"),function(b){b.onclick=function(){edit=b.getAttribute("data-ed2")}});
- }).catch(function(x){q("al").innerHTML='<p class="msg" style="color:var(--er)">'+esc(tr(x))+'</p>'});
+ if(id==="analise")analiseBind(q);
  if(id==="config")q("f-orc").onsubmit=function(e){e.preventDefault();var o={};["dia","mes","camp","tot"].forEach(function(k){o[k]=q(k).value.trim()});sv("orc",o);q("om").textContent="Limites salvos."};
  if(id==="automacoes")q("tg").onclick=toggle;
 }
