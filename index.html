@@ -145,6 +145,7 @@ function tr(e){var m=(e&&e.message)||"";
  if(/not confirmed/i.test(m))return "Confirme o e-mail antes de entrar.";
  if(/rate limit|too many/i.test(m))return "Muitas tentativas. Aguarde alguns minutos.";
  if(/Password should/i.test(m))return "A senha precisa ter pelo menos 8 caracteres.";
+ if(/campanhas/i.test(m)&&/schema cache|does not exist/i.test(m))return "A tabela de campanhas ainda não existe. Rode o SQL da Fase 5 no Supabase.";
  if(/analises/i.test(m)&&/schema cache|does not exist/i.test(m))return "A tabela de análises ainda não existe. Rode o SQL da Fase 4 no Supabase.";
  if(/function was not found/i.test(m))return "A função de IA ainda não foi criada no Supabase.";
  if(/non-2xx/i.test(m))return "A função de IA retornou erro. Veja os logs dela no Supabase.";
@@ -218,6 +219,46 @@ async function analiseBind(q){
    b.disabled=false}});
  }catch(x){box.innerHTML='<p class="msg" style="color:var(--er)">'+esc(tr(x))+"</p>"}
 }
+var CPT={};
+function cpBtn(k,t,l){CPT[k]=t;return '<button class="btn" data-cp="'+k+'" style="min-height:36px;padding:4px 12px">'+(l||"Copiar")+"</button>"}
+function blk(tit,t,k){return t?'<h2 style="font-size:15px">'+tit+'</h2><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 8px">'+esc(t)+"</p>"+cpBtn(k,t):""}
+function campHtml(a,p){var c=a.conteudo||{},n=a.id,ig=c.instagram||{},fb=c.facebook||{},tk=c.tiktok||{},ga=c.google_ads||{},pg=c.pagina||{};
+ var tags=(ig.hashtags||[]).join(" "),rot=(tk.roteiro||[]).map(function(x,i){return (i+1)+". "+x}).join("\n");
+ var ads=(ga.titulos&&ga.titulos.length?"Títulos:\n"+ga.titulos.join("\n"):"")+(ga.descricoes&&ga.descricoes.length?"\n\nDescrições:\n"+ga.descricoes.join("\n"):"")+(ga.palavras_chave&&ga.palavras_chave.length?"\n\nPalavras-chave:\n"+ga.palavras_chave.join("\n"):"");
+ return '<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><span class="badge ok">Gerado por IA</span> <span class="badge">'+esc(new Date(a.created_at).toLocaleString("pt-BR"))+"</span>"+
+ (c.angulo?"<p>"+esc(c.angulo)+"</p>":"")+
+ blk("Instagram",(ig.legenda||"")+(tags?"\n\n"+tags:""),n+"-ig")+blk("Facebook",fb.texto,n+"-fb")+
+ blk("TikTok · roteiro",rot,n+"-tr")+blk("TikTok · legenda",tk.legenda,n+"-tl")+
+ blk("Google Ads",ads,n+"-ga")+blk("Página de apresentação",(pg.titulo?pg.titulo+"\n\n":"")+(pg.texto||""),n+"-pg")+
+ lst("Ideias de imagem",c.ideias_imagem)+lst("Chamadas para ação",c.chamadas_acao)+lst("Dados que faltam",c.dados_faltantes)+
+ '<h2 style="font-size:15px">Seu link de afiliado</h2><p style="color:var(--mu);font-size:13px;margin:4px 0 8px">O link não vai para a IA. Cole-o na publicação e mantenha o aviso de publicidade.</p>'+(p&&p.link?cpBtn(n+"-lk",p.link,"Copiar meu link"):"")+
+ '<p style="color:var(--mu);font-size:13px">Rascunho gerado por IA: revise antes de publicar. Não garante vendas nem comissões.</p></div>'}
+function wireCopy(){Array.prototype.forEach.call(document.querySelectorAll("[data-cp]"),function(b){b.onclick=function(){var t=CPT[b.getAttribute("data-cp")]||"",o=b.textContent;
+ var ok=function(){b.textContent="Copiado";setTimeout(function(){b.textContent=o},1500)},ko=function(){b.textContent="Copie manualmente";setTimeout(function(){b.textContent=o},2500)};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,ko);else ko()}})}
+async function chamarIA(id,tipo){
+ var r=await SB.functions.invoke(window.FUNCAO_IA||"rapid-service",{body:{produto_id:id,tipo:tipo}});
+ if(r.error){var msg=r.error.message;try{if(r.error.context){var j=await r.error.context.json();msg=(j&&(j.erro||j.message))||msg}}catch(e){}throw new Error(msg)}
+ return r.data.resultado}
+V.campanhas=function(){return '<h1>Gerador de campanhas</h1><p class="lead">Textos para redes, roteiro de vídeo curto, anúncio do Google, ideias de imagem e texto de página, criados só com os dados do produto. Toda peça sai com aviso de publicidade e de link de afiliado.</p><p class="lead">A publicação automática nos canais ainda não está conectada (Fases 6 e 7): por enquanto você copia e publica.</p><span class="badge">Gemini · plano gratuito de teste</span><h2>Seus produtos</h2><div id="cl"><p class="lead">Carregando…</p></div>'};
+async function campBind(q){
+ var box=q("cl");
+ try{
+  var L=await pList();PL=L;var A={};
+  if(SB){var r=await SB.from("campanhas").select("*").order("created_at",{ascending:false});if(r.error)throw r.error;r.data.forEach(function(a){if(!A[a.produto_id])A[a.produto_id]=a})}
+  var h="";
+  L.forEach(function(x){h+='<div class="card" style="margin-bottom:10px"><div class="t" style="font-weight:600;overflow-wrap:anywhere">'+esc(x.nome||x.link)+"</div><p>"+(SB?'<button class="btn p" data-gc="'+esc(x.id)+'">'+(A[x.id]?"Gerar nova campanha":"Gerar campanha")+"</button>":"")+'</p><div id="cr-'+esc(x.id)+'">'+(A[x.id]?campHtml(A[x.id],x):"")+"</div></div>"});
+  box.innerHTML=(SB?"":'<div class="banner">A geração de campanhas exige login (Supabase conectado).</div>')+(h||'<p class="lead">Nenhum produto ainda. Cadastre o primeiro em Meus produtos.</p>');
+  wireCopy();
+  Array.prototype.forEach.call(document.querySelectorAll("[data-gc]"),function(b){b.onclick=async function(){
+   var id=b.getAttribute("data-gc"),out=document.getElementById("cr-"+id);
+   if(!ld("ia_ok",false)){if(!confirm("Os dados deste produto (nome, plataforma, categoria, descrição, público, benefícios, valor, comissão e observações) serão enviados ao Google Gemini para gerar a campanha. O link de afiliado e os dados da sua conta não são enviados. Continuar?"))return;sv("ia_ok",true)}
+   b.disabled=true;out.innerHTML='<p class="lead">Gerando… pode levar até 30 segundos.</p>';
+   try{var res=await chamarIA(id,"campanha");var pr=PL.filter(function(x){return String(x.id)===id})[0]||{};out.innerHTML=campHtml(res,pr);wireCopy();b.textContent="Gerar nova campanha"}
+   catch(x){out.innerHTML='<p class="msg" style="color:var(--er)">'+esc(tr(x))+"</p>"}
+   b.disabled=false}});
+ }catch(x){box.innerHTML='<p class="msg" style="color:var(--er)">'+esc(tr(x))+"</p>"}
+}
 function drawList(){
  var h="";
  PL.forEach(function(x){h+='<div class="row"><div><div class="t">'+esc(x.nome||x.link)+'</div><div class="s"><span class="badge '+stCls(x.status)+'">'+esc(STAT[x.status]||STAT.rascunho)+'</span> '+esc(x.rede)+(x.categoria?" · "+esc(x.categoria):"")+(x.valor?" · preço "+esc(x.valor):"")+(x.comissao?" · comissão "+esc(x.comissao):"")+'</div></div><div><button class="btn" data-ed="'+esc(x.id)+'">Editar</button> <button class="btn" data-del="'+esc(x.id)+'">Remover</button></div></div>'});
@@ -267,6 +308,7 @@ function bind(id){
   pList().then(function(L){PL=L;drawList()}).catch(function(x){q("pl").innerHTML='<p class="msg" style="color:var(--er)">'+esc(tr(x))+'</p>'});
  }
  if(id==="analise")analiseBind(q);
+ if(id==="campanhas")campBind(q);
  if(id==="config")q("f-orc").onsubmit=function(e){e.preventDefault();var o={};["dia","mes","camp","tot"].forEach(function(k){o[k]=q(k).value.trim()});sv("orc",o);q("om").textContent="Limites salvos."};
  if(id==="automacoes")q("tg").onclick=toggle;
 }
